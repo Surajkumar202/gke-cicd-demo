@@ -102,6 +102,11 @@ def create_app(test_config=None):
         db.session.commit()
         return jsonify({"message": "employee deleted"}), 200
 
+    # Educational bootstrap: create the table if it does not exist.
+    # Use Alembic migrations instead of create_all for production schema changes.
+    with app.app_context():
+        db.create_all()
+
     return app
 
 
