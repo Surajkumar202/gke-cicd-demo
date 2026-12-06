@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Management</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      color: #1f2937;
+    }
+    header {
+      background: #1f3a5f;
+      color: white;
+      padding: 22px 32px;
+    }
+    main {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+    .panel {
+      background: white;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+    h1, h2 { margin-top: 0; }
+    .muted { color: #64748b; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th { background: #f8fafc; }
+    .status {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 12px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Employee Management</h1>
+    <div>Three-tier application demo</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Employees</h2>
+      <p class="muted">Employee records will be loaded from the backend API.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="employee-list">
+          <tr>
+            <td colspan="4" class="muted">Waiting for backend API integration…</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
