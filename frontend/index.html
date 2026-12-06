@@ -6,49 +6,21 @@
   <title>Employee Management</title>
   <style>
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4f6f8;
-      color: #1f2937;
-    }
-    header {
-      background: #1f3a5f;
-      color: white;
-      padding: 22px 32px;
-    }
-    main {
-      max-width: 960px;
-      margin: 32px auto;
-      padding: 0 20px;
-    }
-    .panel {
-      background: white;
-      padding: 24px;
-      border-radius: 10px;
-      box-shadow: 0 2px 8px rgba(0,0,0,.06);
-    }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f4f6f8; color: #1f2937; }
+    header { background: #1f3a5f; color: white; padding: 22px 32px; }
+    main { max-width: 960px; margin: 32px auto; padding: 0 20px; }
+    .panel { background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
     h1, h2 { margin-top: 0; }
     .muted { color: #64748b; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-    }
-    th, td {
-      text-align: left;
-      padding: 12px;
-      border-bottom: 1px solid #e5e7eb;
-    }
+    form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin: 20px 0; }
+    input, button { padding: 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { cursor: pointer; background: #1d4ed8; color: white; border: 0; }
+    button.delete { background: #b91c1c; padding: 7px 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; }
     th { background: #f8fafc; }
-    .status {
-      display: inline-block;
-      padding: 4px 9px;
-      border-radius: 12px;
-      background: #dcfce7;
-      color: #166534;
-      font-size: 12px;
-    }
+    #message { min-height: 20px; }
+    @media (max-width: 640px) { form { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -56,27 +28,99 @@
     <h1>Employee Management</h1>
     <div>Three-tier application demo</div>
   </header>
-
   <main>
     <section class="panel">
       <h2>Employees</h2>
-      <p class="muted">Employee records will be loaded from the backend API.</p>
+      <p class="muted">Records are loaded from the Flask API and stored in PostgreSQL.</p>
+      <form id="employee-form">
+        <input id="name" name="name" placeholder="Employee name" required>
+        <input id="department" name="department" placeholder="Department" required>
+        <button type="submit">Add employee</button>
+      </form>
+      <p id="message" class="muted" role="status"></p>
       <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Department</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="employee-list">
-          <tr>
-            <td colspan="4" class="muted">Waiting for backend API integration…</td>
-          </tr>
-        </tbody>
+        <thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="employee-list"><tr><td colspan="5" class="muted">Loading employees…</td></tr></tbody>
       </table>
     </section>
   </main>
+  <script>
+    const employeeList = document.getElementById("employee-list");
+    const message = document.getElementById("message");
+
+    async function loadEmployees() {
+      try {
+        const response = await fetch("/api/employees");
+        if (!response.ok) throw new Error("API returned " + response.status);
+        const employees = await response.json();
+        employeeList.replaceChildren();
+
+        if (employees.length === 0) {
+          const row = employeeList.insertRow();
+          const cell = row.insertCell();
+          cell.colSpan = 5;
+          cell.textContent = "No employees yet. Add the first employee above.";
+          cell.className = "muted";
+          return;
+        }
+
+        employees.forEach(employee => {
+          const row = employeeList.insertRow();
+          [employee.id, employee.name, employee.department, employee.status].forEach(value => {
+            row.insertCell().textContent = value;
+          });
+          const actionCell = row.insertCell();
+          const deleteButton = document.createElement("button");
+          deleteButton.textContent = "Delete";
+          deleteButton.className = "delete";
+          deleteButton.addEventListener("click", () => deleteEmployee(employee.id));
+          actionCell.appendChild(deleteButton);
+        });
+      } catch (error) {
+        employeeList.replaceChildren();
+        const row = employeeList.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 5;
+        cell.textContent = "Unable to load employees. Check that the backend and database are running.";
+        message.textContent = error.message;
+      }
+    }
+
+    document.getElementById("employee-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const payload = {
+        name: document.getElementById("name").value.trim(),
+        department: document.getElementById("department").value.trim()
+      };
+      try {
+        const response = await fetch("/api/employees", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not add employee");
+        event.target.reset();
+        message.textContent = "Employee added.";
+        await loadEmployees();
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+
+    async function deleteEmployee(id) {
+      try {
+        const response = await fetch("/api/employees/" + id, {method: "DELETE"});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not delete employee");
+        message.textContent = "Employee deleted.";
+        await loadEmployees();
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    }
+
+    loadEmployees();
+  </script>
 </body>
 </html>
